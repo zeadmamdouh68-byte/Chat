@@ -1043,6 +1043,71 @@
       -webkit-backdrop-filter: blur(10px);
       border-color: rgba(255,255,255,0.85) !important;
     }
+
+    /* === إضافة: نظام ستريك سناب + استوديو الفلاتر والميكب === */
+    .streak-badge {
+      display: inline-flex; align-items: center; gap: 2px;
+      font-size: 11px; font-weight: 900; padding: 2px 6px; border-radius: 99px;
+      background: linear-gradient(135deg, rgba(249,115,22,0.16), rgba(239,68,68,0.14));
+      color: #ea580c; white-space: nowrap;
+    }
+    body.dark .streak-badge { color: #fb923c; background: rgba(249,115,22,0.22); }
+    .streak-card-btn {
+      grid-column: 1 / -1;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 16px; border: 1px solid rgba(249,115,22,0.34);
+      background: linear-gradient(135deg, rgba(249,115,22,0.14), rgba(236,72,153,0.1));
+      cursor: pointer; transition: transform 0.12s ease;
+    }
+    .streak-card-btn:active { transform: scale(0.985); }
+    body.winter .streak-card-btn {
+      background: linear-gradient(135deg, rgba(255,255,255,0.72), rgba(254,215,170,0.45));
+      backdrop-filter: blur(10px);
+      border-color: rgba(255,255,255,0.88);
+    }
+    .studio-preview-wrap {
+      width: 100%; aspect-ratio: 3 / 4; max-height: 310px; border-radius: 20px;
+      overflow: hidden; background: #0f172a; position: relative; margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+    }
+    #streakCanvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #streakLiveVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+    .studio-src-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .studio-src-btn {
+      border: 1px solid var(--border); background: var(--bg-sub); color: var(--text-main);
+      padding: 8px 6px; border-radius: 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+    }
+    .studio-src-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .filter-strip {
+      display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 8px;
+    }
+    .filter-strip::-webkit-scrollbar { display: none; }
+    .flt-chip {
+      border: 1px solid var(--border); background: var(--bg-sub); color: var(--text-main);
+      padding: 6px 12px; border-radius: 99px; font-size: 11.5px; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+    }
+    .flt-chip.active {
+      background: linear-gradient(135deg, #f97316, #ec4899); color: #fff; border-color: transparent;
+    }
+    .makeup-grid {
+      background: var(--bg-sub); border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 12px; margin-bottom: 10px;
+    }
+    .mk-row {
+      display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 800;
+      color: var(--text-sub); margin-bottom: 6px;
+    }
+    .mk-row:last-child { margin-bottom: 0; }
+    .mk-row span:first-child { min-width: 90px; }
+    .mk-row input[type="range"] { flex: 1; accent-color: #ec4899; }
+    .streak-caption-pill {
+      position: absolute; bottom: 14px; left: 12px; right: 12px; text-align: center;
+      background: rgba(15,23,42,0.58); color: #fff; backdrop-filter: blur(6px);
+      padding: 6px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 800;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
@@ -1099,6 +1164,16 @@
               <div class="qa-title">الشات العالمي</div>
               <div class="qa-sub">يوزر نيم فقط</div>
             </div>
+          </div>
+          <div id="streakStudioCard" class="streak-card-btn">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+              <div class="qa-icon" style="background:linear-gradient(135deg,#ec4899,#f472b6);">💗</div>
+              <div class="qa-meta">
+                <div class="qa-title">ستريك سناب • فلاتر وميكب</div>
+                <div class="qa-sub">كاميرا أو صورة عشوائية + تعديل ألوان وتجميل</div>
+              </div>
+            </div>
+            <span class="streak-badge" id="totalStreakBadge">💗 0</span>
           </div>
         </div>
         <div id="archivedEntryBar" class="archived-bar" style="display:none;"></div>
@@ -1238,6 +1313,7 @@
           </div>
         </div>
         <div class="header-actions">
+          <button id="threadStreakBtn" class="icon-btn" type="button" title="إرسال ستريك سناب لحظي بفلاتر وميكب">💗</button>
           <button id="threadVideoBtn" class="icon-btn" type="button">📹</button>
           <button id="threadCallBtn" class="icon-btn" type="button">📞</button>
           <button id="threadMenuBtn" class="icon-btn" type="button">⋮</button>
@@ -1542,7 +1618,10 @@
     <div id="mediaViewer" class="media-viewer">
       <div style="display:flex;align-items:center;justify-content:space-between;padding:calc(12px + var(--safe-top)) 14px 10px;">
         <div id="mvTitle" style="font-size:15px;font-weight:800;">عرض الوسائط</div>
-        <button id="closeMediaViewerBtn" class="icon-btn" type="button" style="color:#fff;">✕</button>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="mvSaveInChatBtn" type="button" style="display:none;border:none;background:linear-gradient(135deg,#ec4899,#f472b6);color:#fff;padding:6px 12px;border-radius:99px;font-size:12px;font-weight:800;cursor:pointer;">💗 حفظ في الشات</button>
+          <button id="closeMediaViewerBtn" class="icon-btn" type="button" style="color:#fff;">✕</button>
+        </div>
       </div>
       <div id="mvBody" class="media-viewer-body"></div>
     </div>
@@ -1725,6 +1804,47 @@
     </div>
 
     <!-- Profile Photo Cropper Modal (Zoom + Drag to pick exact part) -->
+    <!-- Snap Streak + Random Photo + Color & Makeup Filter Studio Modal -->
+    <div id="streakStudioModal" class="sheet-modal" style="z-index:97;">
+      <div class="sheet-box" style="max-height:94%;">
+        <div class="sheet-title"><span>💗 ستريك سناب • فلاتر وميكب</span><button class="icon-btn" id="closeStreakStudioBtn" type="button">✕</button></div>
+        <div class="studio-src-row">
+          <button id="stkSrcCamBtn" type="button" class="studio-src-btn">📷 كاميرا</button>
+          <button id="stkSrcRandBtn" type="button" class="studio-src-btn active">🎲 عشوائية</button>
+          <label for="stkGalleryInput" class="studio-src-btn" style="text-align:center;cursor:pointer;">🖼️ من المعرض</label>
+          <input id="stkGalleryInput" type="file" accept="image/*" style="display:none;" />
+        </div>
+        <div class="studio-preview-wrap">
+          <canvas id="streakCanvas" width="540" height="720"></canvas>
+          <video id="streakLiveVideo" autoplay playsinline muted></video>
+          <div id="streakCaptionPreview" class="streak-caption-pill" style="display:none;"></div>
+        </div>
+        <input id="streakCaptionInput" class="form-input" type="text" maxlength="60" placeholder="اكتب جملة خفيفة على السناب (اختياري)..." style="height:38px;margin-bottom:8px;" />
+        <div style="font-size:11.5px;font-weight:900;color:var(--text-sub);margin-bottom:3px;">🎨 فلاتر تعديل الألوان</div>
+        <div id="streakFilterStrip" class="filter-strip">
+          <button type="button" class="flt-chip active" data-flt="none">طبيعي</button>
+          <button type="button" class="flt-chip" data-flt="warm">دافئ ☀️</button>
+          <button type="button" class="flt-chip" data-flt="winter">شتوي ❄️</button>
+          <button type="button" class="flt-chip" data-flt="cinema">سينمائي 🎬</button>
+          <button type="button" class="flt-chip" data-flt="vintage">فينتاج 📼</button>
+          <button type="button" class="flt-chip" data-flt="bw">أبيض وأسود 🖤</button>
+          <button type="button" class="flt-chip" data-flt="neon">نيون 💜</button>
+        </div>
+        <div style="font-size:11.5px;font-weight:900;color:var(--text-sub);margin:4px 0;">💄 فلاتر الميكب والتجميل الناعم</div>
+        <div class="makeup-grid">
+          <div class="mk-row"><span>✨ تنعيم البشرة</span><input id="mkSmooth" type="range" min="0" max="100" value="18" /></div>
+          <div class="mk-row"><span>🌸 أحمر خدود</span><input id="mkBlush" type="range" min="0" max="100" value="15" /></div>
+          <div class="mk-row"><span>💋 توهج الشفاه</span><input id="mkLip" type="range" min="0" max="100" value="10" /></div>
+          <div class="mk-row"><span>☀️ الإضاءة</span><input id="mkBright" type="range" min="75" max="140" value="104" /></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="stkSendSnapBtn" class="btn-primary" type="button" style="flex:2;background:linear-gradient(135deg,#f97316,#ec4899);">💗 إرسال كـ ستريك</button>
+          <button id="stkPostStoryBtn" class="btn-secondary" type="button" style="margin:0;flex:1;">⭕ ستوري</button>
+          <button id="stkDownloadBtn" class="btn-secondary" type="button" style="margin:0;width:48px;padding:0;" title="حفظ الصورة">💾</button>
+        </div>
+      </div>
+    </div>
+
     <div id="photoCropModal" class="sheet-modal" style="z-index:96;">
       <div class="sheet-box">
         <div class="sheet-title"><span>✂️ تعديل مقاس وموضع صورة البروفايل</span><button class="icon-btn" data-close="photoCropModal" type="button">✕</button></div>
@@ -1963,14 +2083,14 @@
       }
       function buildChatRow(c) {
         const last = c.messages[c.messages.length - 1];
-        const prev = last ? (last.viewOnce ? `1️⃣ ${last.type === 'video' ? 'فيديو' : (last.type === 'voice' ? 'ريكورد' : 'صورة')} مرة واحدة` : (last.type === 'video' ? '🎬 فيديو' : (last.type === 'voice' ? `🎤 ريكورد (${last.dur})` : (last.type === 'file' ? `📄 ${last.fileName || 'ملف'}` : (last.type === 'location' ? '📍 موقع' : (last.type === 'contact' ? `👤 ${last.cName || 'رقم'}` : (last.type === 'sticker' ? '🏷️ ستيكر' : (last.type === 'img' ? '📷 صورة' : last.text)))))))) : 'ابدأ الدردشة';
+        const prev = last ? (last.viewOnce ? (last.isStreakSnap ? '💗 ستريك لحظي' : `1️⃣ ${last.type === 'video' ? 'فيديو' : (last.type === 'voice' ? 'ريكورد' : 'صورة')} مرة واحدة`) : (last.type === 'video' ? '🎬 فيديو' : (last.type === 'voice' ? `🎤 ريكورد (${last.dur})` : (last.type === 'file' ? `📄 ${last.fileName || 'ملف'}` : (last.type === 'location' ? '📍 موقع' : (last.type === 'contact' ? `👤 ${last.cName || 'رقم'}` : (last.type === 'sticker' ? '🏷️ ستيكر' : (last.type === 'img' ? '📷 صورة' : last.text)))))))) : 'ابدأ الدردشة';
         const tick = last && last.from === 'out' ? (last.status === 'peeked' ? '<span class="peek-tag">👀 شافها من بره</span>' : `<span class="tick ${last.status === 'read' ? 'read' : ''}">${last.status === 'sent' ? '✓' : '✓✓'}</span>`) : '';
         const row = document.createElement('div'); row.className = 'chat-row';
         row.innerHTML = `
           <div class="avatar-wrap"><div class="avatar">${c.avatar}</div>${c.online && !c.isGroup ? '<span class="online-dot"></span>' : ''}</div>
           <div class="chat-info">
             <div class="chat-top"><span class="chat-name">${escapeHtml(c.name)}</span><span class="chat-time ${c.unread ? 'unread' : ''}">${last ? last.time : ''}</span></div>
-            <div class="chat-bottom"><span class="chat-preview">${tick}<span>${escapeHtml(prev)}</span></span><span style="display:flex;gap:4px;align-items:center;">${c.locked ? '🔒 ' : ''}${c.pinned ? '📌' : ''}${c.unread ? `<span class="unread-badge">${c.unread}</span>` : ''}<button type="button" class="chat-archive-mini" title="${c.archived ? 'إلغاء الأرشفة' : 'أرشفة'}">${c.archived ? '📤' : '🗄️'}</button></span></div>
+            <div class="chat-bottom"><span class="chat-preview">${tick}<span>${escapeHtml(prev)}</span></span><span style="display:flex;gap:4px;align-items:center;">${c.streakCount ? `<span class="streak-badge">🔥${c.streakCount}</span>` : ''}${c.locked ? '🔒 ' : ''}${c.pinned ? '📌' : ''}${c.unread ? `<span class="unread-badge">${c.unread}</span>` : ''}<button type="button" class="chat-archive-mini" title="${c.archived ? 'إلغاء الأرشفة' : 'أرشفة'}">${c.archived ? '📤' : '🗄️'}</button></span></div>
           </div>`;
         const archBtn = row.querySelector('.chat-archive-mini');
         if (archBtn) archBtn.addEventListener('click', e => { e.stopPropagation(); toggleArchiveChat(c.id); });
@@ -2196,7 +2316,7 @@
             const openedMap = { img: 'تم فتح الصورة', video: 'تم فتح الفيديو', voice: 'تم الاستماع' };
             const card = document.createElement('div');
             card.className = 'once-card' + (m.opened ? ' opened' : '');
-            card.innerHTML = `<span class="once-badge">${m.opened ? '✓' : '1'}</span><span>${m.opened ? (openedMap[m.type] || 'تم الفتح') : (labelMap[m.type] || 'وسائط') + ' — مرة واحدة'}</span>`;
+            card.innerHTML = `<span class="once-badge">${m.opened ? '✓' : (m.isStreakSnap ? '💗' : '1')}</span><span>${m.opened ? (m.isStreakSnap ? 'تم فتح الستريك' : (openedMap[m.type] || 'تم الفتح')) : (m.isStreakSnap ? 'ستريك لحظي — اضغط للفتح' : (labelMap[m.type] || 'وسائط') + ' — مرة واحدة')}</span>`;
             if (!m.opened) {
               card.addEventListener('click', ev => { ev.stopPropagation(); openOnceMedia(c, m); });
             }
@@ -2213,7 +2333,7 @@
             b.classList.add('sticker-only');
             h += `<img src="${m.img}" class="msg-sticker" alt="ستيكر" />`;
           } else if (m.type === 'img' && m.img) {
-            h += `<img src="${m.img}" class="msg-img" alt="صورة" />`;
+            h += `${m.savedInChat ? '<div style="font-size:10.5px;font-weight:800;color:#ec4899;margin-bottom:3px;">💗 ستريك محفوظ في الشات</div>' : ''}<img src="${m.img}" class="msg-img" alt="صورة" />`;
           } else if (m.type === 'video' && m.video) {
             h += `<video src="${m.video}" class="msg-video" controls playsinline></video>`;
           } else if (m.type === 'voice') {
@@ -2311,8 +2431,27 @@
       function openOnceMedia(chat, msg) {
         const mv = $('mediaViewer'), body = $('mvBody');
         body.innerHTML = '';
+        const saveBtn = $('mvSaveInChatBtn');
+        if (saveBtn) {
+          if (msg.isStreakSnap && !msg.savedInChat) {
+            saveBtn.style.display = 'inline-flex';
+            saveBtn.onclick = () => {
+              msg.viewOnce = false;
+              msg.savedInChat = true;
+              msg.opened = false;
+              saveState();
+              renderMessages(chat);
+              renderChats();
+              saveBtn.style.display = 'none';
+              toast('تم حفظ الستريك في الشات فقط 💗');
+            };
+          } else {
+            saveBtn.style.display = 'none';
+            saveBtn.onclick = null;
+          }
+        }
         if (msg.type === 'img' && msg.img) {
-          $('mvTitle').textContent = '1️⃣ صورة — تُفتح مرة واحدة فقط';
+          $('mvTitle').textContent = msg.isStreakSnap ? '💗 ستريك لحظي — يُفتح مرة واحدة' : '1️⃣ صورة — تُفتح مرة واحدة فقط';
           body.innerHTML = `<img src="${msg.img}" alt="صورة مرة واحدة" />`;
         } else if (msg.type === 'video' && msg.video) {
           $('mvTitle').textContent = '1️⃣ فيديو — يُفتح مرة واحدة فقط';
@@ -4688,6 +4827,311 @@ ${r.igUrl || ''}`, time: nowTime(), status: 'delivered', reactions: [] });
           }
         });
       }
+
+      /* ===== إضافة: نظام ستريك سناب + صور عشوائية + فلاتر ألوان وميكب ===== */
+      let stkMode = 'random'; // 'camera' | 'random' | 'image'
+      let stkLoadedImg = null;
+      let stkStream = null;
+      let stkFilter = 'none';
+      let stkRaf = null;
+      let stkRandomTheme = null;
+
+      const RAND_SNAP_THEMES = [
+        { bg: ['#0EA5E9', '#6366F1', '#EC4899'], emoji: '✨', cap: 'يوم جديد وطاقة حلوة 💗' },
+        { bg: ['#1E3A8A', '#3B82F6', '#BAE6FD'], emoji: '❄️', cap: 'مزاج شتوي رايق ☕❄️' },
+        { bg: ['#F97316', '#EF4444', '#FDE047'], emoji: '🌅', cap: 'أجمل وقت في اليوم 🌅' },
+        { bg: ['#064E3B', '#059669', '#6EE7B7'], emoji: '🌿', cap: 'هدوء وروقان ✨' },
+        { bg: ['#581C87', '#9333EA', '#F472B6'], emoji: '🌙', cap: 'سهرة جميلة يا صحابي 🌙' },
+        { bg: ['#881337', '#E11D48', '#FDA4AF'], emoji: '💖', cap: 'ستريك اليوم وصل 💗' }
+      ];
+
+      const COLOR_FILTER_MAP = {
+        none: '',
+        warm: 'sepia(0.28) saturate(1.32) contrast(1.06)',
+        winter: 'hue-rotate(178deg) saturate(0.88) brightness(1.06) contrast(1.08)',
+        cinema: 'contrast(1.22) saturate(0.85) brightness(0.95)',
+        vintage: 'sepia(0.55) contrast(1.08) brightness(0.96)',
+        bw: 'grayscale(1) contrast(1.18)',
+        neon: 'saturate(1.75) contrast(1.16) brightness(1.06)'
+      };
+
+      function todayDayKey() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      function syncTotalStreakBadge() {
+        const total = (state.chats || []).reduce((sum, c) => sum + (c.streakCount || 0), 0);
+        if ($('totalStreakBadge')) $('totalStreakBadge').textContent = `💗 ${total}`;
+      }
+
+      function pickRandomSnapTheme() {
+        stkRandomTheme = RAND_SNAP_THEMES[Math.floor(Math.random() * RAND_SNAP_THEMES.length)];
+        if ($('streakCaptionInput') && !$('streakCaptionInput').value.trim()) {
+          $('streakCaptionInput').value = stkRandomTheme.cap;
+        }
+        renderStreakFrame();
+      }
+
+      function stopStreakCamera() {
+        if (stkRaf) { cancelAnimationFrame(stkRaf); stkRaf = null; }
+        if (stkStream) {
+          stkStream.getTracks().forEach(t => t.stop());
+          stkStream = null;
+        }
+        if ($('streakLiveVideo')) $('streakLiveVideo').srcObject = null;
+      }
+
+      function buildCssFilterString() {
+        const bright = parseInt(($('mkBright') && $('mkBright').value) || '104', 10) / 100;
+        const smooth = parseInt(($('mkSmooth') && $('mkSmooth').value) || '0', 10);
+        const base = COLOR_FILTER_MAP[stkFilter] || '';
+        const glowContrast = smooth > 0 ? `contrast(${(1 - smooth * 0.0012).toFixed(2)}) saturate(${(1 + smooth * 0.0018).toFixed(2)})` : '';
+        return `${base} brightness(${bright.toFixed(2)}) ${glowContrast}`.trim() || 'none';
+      }
+
+      function applyMakeupAndCaptionOverlays(ctx, w, h) {
+        const smooth = parseInt(($('mkSmooth') && $('mkSmooth').value) || '0', 10) / 100;
+        const blush = parseInt(($('mkBlush') && $('mkBlush').value) || '0', 10) / 100;
+        const lip = parseInt(($('mkLip') && $('mkLip').value) || '0', 10) / 100;
+
+        // Soft skin-glow veil
+        if (smooth > 0.02) {
+          ctx.save();
+          ctx.fillStyle = `rgba(255, 244, 240, ${smooth * 0.22})`;
+          ctx.fillRect(0, 0, w, h);
+          ctx.restore();
+        }
+        // Subtle rosy cheek blush (dual soft radial gradients)
+        if (blush > 0.02) {
+          ctx.save();
+          const drawCheek = (cx, cy) => {
+            const rg = ctx.createRadialGradient(cx, cy, 6, cx, cy, w * 0.17);
+            rg.addColorStop(0, `rgba(244, 114, 182, ${blush * 0.42})`);
+            rg.addColorStop(1, 'rgba(244, 114, 182, 0)');
+            ctx.fillStyle = rg;
+            ctx.fillRect(cx - w * 0.2, cy - w * 0.2, w * 0.4, w * 0.4);
+          };
+          drawCheek(w * 0.31, h * 0.47);
+          drawCheek(w * 0.69, h * 0.47);
+          ctx.restore();
+        }
+        // Warm lip/lower-face tint glow
+        if (lip > 0.02) {
+          ctx.save();
+          const lg = ctx.createRadialGradient(w * 0.5, h * 0.63, 4, w * 0.5, h * 0.63, w * 0.14);
+          lg.addColorStop(0, `rgba(225, 29, 72, ${lip * 0.34})`);
+          lg.addColorStop(1, 'rgba(225, 29, 72, 0)');
+          ctx.fillStyle = lg;
+          ctx.fillRect(w * 0.3, h * 0.48, w * 0.4, h * 0.3);
+          ctx.restore();
+        }
+        // Caption pill baked into the saved/sent snap
+        const cap = ($('streakCaptionInput') && $('streakCaptionInput').value || '').trim();
+        if ($('streakCaptionPreview')) {
+          $('streakCaptionPreview').style.display = 'none';
+        }
+        if (cap) {
+          ctx.save();
+          ctx.font = 'bold 26px system-ui, -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const padY = 14, boxW = Math.min(w - 40, ctx.measureText(cap).width + 44);
+          const bx = (w - boxW) / 2, by = h - 72;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(bx, by, boxW, 48, 24);
+          else ctx.rect(bx, by, boxW, 48);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(cap, w / 2, by + 24);
+          ctx.restore();
+        }
+      }
+
+      function renderStreakFrame() {
+        const cv = $('streakCanvas');
+        if (!cv) return;
+        const ctx = cv.getContext('2d');
+        const w = cv.width, h = cv.height;
+        ctx.clearRect(0, 0, w, h);
+        ctx.save();
+        ctx.filter = buildCssFilterString();
+
+        if (stkMode === 'camera' && $('streakLiveVideo') && $('streakLiveVideo').videoWidth) {
+          const v = $('streakLiveVideo');
+          const s = Math.max(w / v.videoWidth, h / v.videoHeight);
+          const dw = v.videoWidth * s, dh = v.videoHeight * s;
+          ctx.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        } else if (stkMode === 'image' && stkLoadedImg) {
+          const s = Math.max(w / stkLoadedImg.width, h / stkLoadedImg.height);
+          const dw = stkLoadedImg.width * s, dh = stkLoadedImg.height * s;
+          ctx.drawImage(stkLoadedImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        } else {
+          const th = stkRandomTheme || RAND_SNAP_THEMES[0];
+          const g = ctx.createLinearGradient(0, 0, w, h);
+          g.addColorStop(0, th.bg[0]);
+          g.addColorStop(0.55, th.bg[1]);
+          g.addColorStop(1, th.bg[2]);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+          // Artistic bokeh lights
+          for (let i = 0; i < 6; i++) {
+            ctx.fillStyle = 'rgba(255,255,255,0.14)';
+            ctx.beginPath();
+            ctx.arc(((i * 137) % w), ((i * 211) % h), 40 + (i % 3) * 28, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.font = '130px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(th.emoji, w / 2, h * 0.44);
+        }
+        ctx.restore();
+        applyMakeupAndCaptionOverlays(ctx, w, h);
+
+        if (stkMode === 'camera' && stkStream) {
+          stkRaf = requestAnimationFrame(renderStreakFrame);
+        }
+      }
+
+      async function startStreakCamera() {
+        stkMode = 'camera';
+        $('stkSrcCamBtn').classList.add('active');
+        $('stkSrcRandBtn').classList.remove('active');
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          try {
+            stopStreakCamera();
+            stkStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+            $('streakLiveVideo').srcObject = stkStream;
+            await $('streakLiveVideo').play().catch(() => {});
+            renderStreakFrame();
+            return;
+          } catch (e) {}
+        }
+        toast('تعذّر فتح الكاميرا — يمكنك استخدام صورة عشوائية أو من المعرض');
+        stkMode = 'random';
+        $('stkSrcCamBtn').classList.remove('active');
+        $('stkSrcRandBtn').classList.add('active');
+        pickRandomSnapTheme();
+      }
+
+      function openStreakStudio() {
+        $('streakStudioModal').classList.add('open');
+        if (!stkRandomTheme) pickRandomSnapTheme();
+        else renderStreakFrame();
+      }
+
+      function closeStreakStudio() {
+        stopStreakCamera();
+        $('streakStudioModal').classList.remove('open');
+      }
+
+      if ($('streakStudioCard')) $('streakStudioCard').addEventListener('click', openStreakStudio);
+      if ($('threadStreakBtn')) $('threadStreakBtn').addEventListener('click', openStreakStudio);
+      if ($('closeStreakStudioBtn')) $('closeStreakStudioBtn').addEventListener('click', closeStreakStudio);
+      if ($('stkSrcCamBtn')) $('stkSrcCamBtn').addEventListener('click', startStreakCamera);
+      if ($('stkSrcRandBtn')) $('stkSrcRandBtn').addEventListener('click', () => {
+        stopStreakCamera();
+        stkMode = 'random';
+        $('stkSrcRandBtn').classList.add('active');
+        $('stkSrcCamBtn').classList.remove('active');
+        pickRandomSnapTheme();
+      });
+      if ($('stkGalleryInput')) $('stkGalleryInput').addEventListener('change', e => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        stopStreakCamera();
+        const r = new FileReader();
+        r.onload = ev => {
+          const im = new Image();
+          im.onload = () => {
+            stkLoadedImg = im;
+            stkMode = 'image';
+            $('stkSrcCamBtn').classList.remove('active');
+            $('stkSrcRandBtn').classList.remove('active');
+            renderStreakFrame();
+          };
+          im.src = ev.target.result;
+        };
+        r.readAsDataURL(f);
+        e.target.value = '';
+      });
+
+      document.querySelectorAll('#streakFilterStrip .flt-chip').forEach(ch => {
+        ch.addEventListener('click', () => {
+          document.querySelectorAll('#streakFilterStrip .flt-chip').forEach(x => x.classList.remove('active'));
+          ch.classList.add('active');
+          stkFilter = ch.dataset.flt;
+          renderStreakFrame();
+        });
+      });
+
+      ['mkSmooth', 'mkBlush', 'mkLip', 'mkBright', 'streakCaptionInput'].forEach(id => {
+        if ($(id)) $(id).addEventListener('input', () => { if (stkMode !== 'camera') renderStreakFrame(); });
+      });
+
+      if ($('stkDownloadBtn')) $('stkDownloadBtn').addEventListener('click', () => {
+        const cv = $('streakCanvas');
+        if (!cv) return;
+        const a = document.createElement('a');
+        a.href = cv.toDataURL('image/jpeg', 0.9);
+        a.download = `manoura_streak_${Date.now()}.jpg`;
+        a.click();
+        toast('تم حفظ صورة الستريك 💾');
+      });
+
+      if ($('stkPostStoryBtn')) $('stkPostStoryBtn').addEventListener('click', () => {
+        const cv = $('streakCanvas');
+        if (!cv) return;
+        state.myStory = { img: cv.toDataURL('image/jpeg', 0.82), text: ($('streakCaptionInput').value || '').trim(), time: 'الآن' };
+        saveState();
+        closeStreakStudio();
+        renderStatus();
+        renderStoryStrip();
+        toast('تم نشر السناب في الستوري ⭕💗');
+      });
+
+      if ($('stkSendSnapBtn')) $('stkSendSnapBtn').addEventListener('click', () => {
+        const cv = $('streakCanvas');
+        if (!cv) return;
+        const targetChat = state.chats.find(x => x.id === activeChatId) || state.chats.find(x => !x.hidden);
+        if (!targetChat) {
+          toast('أضف صديقاً أو سجّل دخول مع أصحابك أولاً لإرسال ستريك 💗');
+          return;
+        }
+        const day = todayDayKey();
+        if (targetChat.lastStreakDay !== day) {
+          targetChat.streakCount = (targetChat.streakCount || 0) + 1;
+          targetChat.lastStreakDay = day;
+        } else if (!targetChat.streakCount) {
+          targetChat.streakCount = 1;
+        }
+        const dataUrl = cv.toDataURL('image/jpeg', state.dataSaver ? 0.55 : 0.82);
+        const msg = {
+          id: 'stk_snap_' + Date.now(),
+          from: 'out',
+          type: 'img',
+          img: dataUrl,
+          viewOnce: true,
+          opened: false,
+          isStreakSnap: true,
+          savedInChat: false,
+          text: `💗 ستريك يوم ${targetChat.streakCount}`,
+          time: nowTime(),
+          status: 'delivered',
+          reactions: []
+        };
+        targetChat.messages.push(msg);
+        if (typeof pushMessageToFirestore === 'function') pushMessageToFirestore(targetChat, msg, `💗 ستريك يوم ${targetChat.streakCount}`);
+        saveState();
+        syncTotalStreakBadge();
+        closeStreakStudio();
+        openChat(targetChat.id);
+        playSfx('send');
+        toast(`تم إرسال ستريك لحظي! 💗 سلسلة ${targetChat.name}: يوم ${targetChat.streakCount}`);
+      });
+
+      syncTotalStreakBadge();
 
       /* Close modals & Init */
       document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $(b.dataset.close).classList.remove('open')));
